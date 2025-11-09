@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FREIHALTEN!</title>
+
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      margin: 2em; 
+      text-align: center; 
+      background-color: #000; 
+      color: #fff; 
+      overflow-x: hidden;
+    }
+    input, textarea { 
+      width: 80%; 
+      padding: 0.5em; 
+      font-size: 1em; 
+      margin-top: 0.5em; 
+      font-family: Arial, sans-serif;
+      background-color: #111;
+      color: #fff;
+      border: 1px solid #fff;
+    }
+    button { 
+      margin-top: 1em; 
+      padding: 0.5em 1em; 
+      font-size: 1em; 
+      font-family: Arial, sans-serif;
+      background-color: #222;
+      color: #fff;
+      border: 1px solid #fff;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #444;
+    }
+    #subtext {
+      font-style: italic;
+      color: #ccc;
+      margin-bottom: 1em;
+    }
+    #ausgabe {
+      background-color: #111;
+      color: #fff;
+      border: 1px solid #fff;
+    }
+
+    /* ✨ Blinkender AGB-Text */
+    @keyframes agbBlink {
+      0%, 100% { color: #fff; text-shadow: 0 0 10px #fff; }
+      25% { color: #ff4081; text-shadow: 0 0 20px #ff4081; }
+      50% { color: #00e5ff; text-shadow: 0 0 20px #00e5ff; }
+      75% { color: #76ff03; text-shadow: 0 0 20px #76ff03; }
+    }
+    .agb-blink {
+      animation: agbBlink 2s infinite;
+      font-size: 6em;
+      font-weight: bold;
+      text-align: center;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+  </style>
+</head>
+<body>
+  <h2>FREIHALTEN!</h2>
+  <p id="subtext">Schatzi. Die Wunderkerze schmeckt. Der Kuchen brennt. Hast du dir den Tag freigehalten?</p>
+
+  <div id="start-screen">
+    <button onclick="startRätsel()">Start</button>
+  </div>
+
+  <div id="rätsel-screen" style="display:none;">
+    <p id="rätsel-text"></p>
+    <input id="rätsel-eingabe" type="text" placeholder="Antwort hier eingeben">
+    <br>
+    <button id="prüf-button" onclick="prüfeAntwort()">Antwort prüfen</button>
+    <br><br>
+    <textarea id="ausgabe" rows="4" readonly></textarea>
+    <br>
+    <button id="weiter-button" style="display:none;" onclick="nächstesRätsel()">Weiter</button>
+    <button id="beenden-button" style="display:none;" onclick="zeigeKonfettiFinale()">Beenden</button>
+  </div>
+
+  <script>
+    let aktuellesRätsel = 0;
+    let fehlerCount = 0;
+
+    const rätselListe = [
+      {
+        frage: "SEX. Was ist das schon? Schweiß. Körperkontakt. Zu spät gekommen? Oder gar nicht? Das passiert. Mit Spiegel macht es gleich noch mehr Spaß! Da werden der Zweisamkeit gleich zwei hinzugefügt. Aber heute nur arabisch – wir sind ja nicht in Rom.",
+        lösung: "S5X",
+        korrektText: "Sehr gut! Auf geht’s! Nimm die S5X bis nach Halle. Dort bekommst du das nächste Rätsel.",
+        falschTexte: [
+          "Das war noch nix. Denk doller!",
+          "Uiuiui, stehst du schon beim Spiegel?",
+          "Zu dumm. Weiter zum nächsten Rätsel..."
+        ]
+      },
+      {
+        frage: "Willkommen in Halle! Wohin soll es nun dehen? Madst du Kunst und Kultur? Oder lieber Stadtdarten? Minidolf? Die Lösund liedt nahe! Du musst nur Fest und dran dlauben!",
+        lösung: "BURG GIEBICHENSTEIN",
+        korrektText: "Perfekt! Auf zur Burg - Steige in die 7 bis Haltestelle 'Burg Giebichenstein'!",
+        falschTexte: [
+          "Ohje. Bitte gehe nicht direkt zu Starbucks!",
+          "Hast du alle Buchstaben richtig ersetzt? Es ergibt sich ein neues Wort. Gibt es sowas in Halle?",
+          "Fail! Weiter zum nächsten Rätsel..."
+        ]
+      },
+      {
+        frage: "Sieh dich erstmal etwas um! Wenn du bereit bist, kann es weitergehen: Der Erste ist der Siebte, der Zweite der Vierundzwanzigste. Noch 5 Jahre bis zur Rente, dann noch ein kurzer Anruf nach Venezuela und schon geht es weiter.",
+        lösung: "GX62+58",
+        korrektText: "Proud! Jetzt verschaffen wir uns einen Überblick - Ab auf den Ochsenberg mit uns!",
+        falschTexte: [
+          "Hmmmmm, summierst du?",
+          "Bro, habe ich mich verkalkuliert? Sind diese Rätsel unlösbar?",
+          "Wasted! Aber na gut, weiter mit dir..."
+        ]
+      },
+      {
+        frage: "Schnaufend stehen die beiden Ochsen auf dem Gipfel! Die Map erstreckt sich vor dir. Highlight! Wenn man hier doch nur wohnen würde... Diese eine Wohnung mit Ballsaal. Gleich beim... Ja, wo denn nochmal? Gleich in der Nähe vom? Weißt du es noch?",
+        lösung: ["LANDESMUSEUM", "LANDESMUSEUM FÜR VORGESCHICHTE"],
+        korrektText: "Das war ein No Brainer! Auf zur Himmelsscheibe von Nebra - die älteste bisher bekannte konkrete Himmelsdarstellung!!",
+        falschTexte: [
+          "Bedauerlich! Willst du nicht auch ein UNESCO-Weltdokumentenerbe sehen?",
+          "Im Alter wird man wohl vergesslicher...",
+          "Der Boi hat versagt. Weiter zum nächsten Rätsel..."
+        ]
+      },
+      {
+        frage: "Tolles Haus dieses Landesmuseum! Wollt ihr reingehen und die Scheibe anglotzen? Habt ihr sie schon gesehen? Grummelt der Bauch? Dann löse schnell das nächste Rätsel: Finde den kleinsten gemeinsamen Nenner: Baum, Literatur, 3. Person Singular. Geomorphologically really interesting! K, bye...",
+        lösung: "BAY",
+        korrektText: "WOW! You're on fire! Jonas will invite you on a nice lunch at BAY VEGAN! Enjoy <3",
+        falschTexte: [
+          "Bescheuertes Rätsel, oder?",
+          "Hat er dich angelogen? Hast du dich vertippt?",
+          "Ihr verhungert. Aber weiter geht’s..."
+        ]
+      },
+      {
+        frage: "Der Wanst ist voll, das Mittagstief kickt. Unweit entfernt könnte das Problem gelöst werden. Nicht mehr lange und das Essen ist im Dickdarm - transversum ne, ascendens ne, descendes ne, wie war doch gleich der Vorname? Und dann? Ein nein? Nope. Kürzer. Lies nochmal. Aber das war noch nicht alles. Chuck hat noch einen Roundhouse-Kick im Petto. Aber wie war doch gleich sein Nachname? Heute trägt er aber vorne weder S noch L.",
+        lösung: "COLONNE MORRIS",
+        korrektText: "Level up!! So weit ist bisher noch niemand gekommen! Auf geht’s, der Boi spendiert dir ein Käffchen im neuen Stammlokal.",
+        falschTexte: [
+          "Ne. Ne! Probiers nochmal.",
+          "Dieses Rätsel ist mein ganzer Stolz. Muss ich jetzt zur Online-Apotheke wie ein Günther Jauch?",
+          "Epic Fail! Dann wohl zum Morris beim MPI..."
+        ]
+      },
+      {
+        frage: "Na das war doch ein Schmackofatz! Jetzt kannst du Wurzelkopf nach dem Bild fragen! Um 10 nach 8 wird weitergemacht. Oder 5 nach halb 2? Egal! In der Saale leben Aale. Sind zwei parallel, mein Wunsch sei dir Befehl. Jetzt nur noch HimmeLblau und los. Das Grüne ist im Eckigen? Dann los! Oder wie war das nochmal...",
+        lösung: "BOTANISCHER GARTEN",
+        korrektText: "Du bist unaufhaltbar! Endspurt - im Garten wartet das letzte Rätsel!",
+        falschTexte: [
+          "Hat Wurzelkopf dir die Gadgets gegeben?",
+          "Na los, 4 Lines ziehen und durchstarten!",
+          "Du hast dich als nicht würdig erwiesen. Geh nach Hause."
+        ]
+      },
+      {
+        frage: "Nachdem mehrmals versucht wurde dir Unkraut als Minze zu verkaufen, geht es nun ins letzte Rätsel. Bist du READY? LET'S FUCKING GOOOOO! 1. Diamant hätte was ganz anderes werden können. Bevor es begraben wurde war es was? Ich klopfe 3 Mal, dass du es checkst. 2. Das Geräusch, das ein Ballon machen kann und ein Hund denkt sich nur 'Zu Befehl!'. 3. Die Fantastic sind mir zu wenig, im Fernsehen Greys Anatomy ist mir zu viel - also 3!. Was liegt dazwischen? l0l",
+        lösung: "HOLZPLATZ 5",
+        korrektText: "Du greifst nach den Sternen! The Sky is the Limit! Muss ich deinen Hirndruck prüfen? Oder war es zu einfach? Egal, alles Gute, Bro! Und jetzt los zur letzten Station!",
+        falschTexte: [
+          "Evolution der Steine?",
+          "Bist noch auf dem Holzpfad? Das Ding ist: Du bist fantastisch. Mach dich nicht unsichtbar. Dann geht dir ein Licht auf. LOL",
+          "So kurz vor dem Ziel... Du wirst verbannt! Zurück nach Leipzig mit dir!"
+        ]
+      }
+    ];
+
+    function startRätsel() {
+      document.getElementById("start-screen").style.display = "none";
+      document.getElementById("rätsel-screen").style.display = "block";
+      document.getElementById("subtext").style.display = "none";
+      ladeRätsel();
+    }
+
+    function ladeRätsel() {
+      document.getElementById("rätsel-text").innerText = rätselListe[aktuellesRätsel].frage;
+      document.getElementById("rätsel-eingabe").value = "";
+      document.getElementById("ausgabe").value = "";
+      document.getElementById("weiter-button").style.display = "none";
+      document.getElementById("beenden-button").style.display = "none";
+      fehlerCount = 0;
+      document.getElementById("prüf-button").disabled = false;
+    }
+
+    function normalize(text) {
+      return text.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+    }
+
+    function prüfeAntwort() {
+      const eingabe = document.getElementById("rätsel-eingabe").value.trim();
+      if (!eingabe) return;
+
+      const eingabeNorm = normalize(eingabe);
+      const aktuelleLösung = rätselListe[aktuellesRätsel].lösung;
+      const richtig = Array.isArray(aktuelleLösung)
+        ? aktuelleLösung.some(l => normalize(l) === eingabeNorm)
+        : normalize(aktuelleLösung) === eingabeNorm;
+
+      if (richtig) {
+        feedback(true);
+        document.getElementById("ausgabe").value = rätselListe[aktuellesRätsel].korrektText;
+        // Wenn letztes Rätsel → Beenden-Button anzeigen
+        if (aktuellesRätsel === rätselListe.length - 1) {
+          document.getElementById("beenden-button").style.display = "inline-block";
+        } else {
+          document.getElementById("weiter-button").style.display = "inline-block";
+        }
+      } else {
+        feedback(false);
+        fehlerCount++;
+        const falscheTexte = rätselListe[aktuellesRätsel].falschTexte;
+        document.getElementById("ausgabe").value = falscheTexte[Math.min(fehlerCount - 1, falscheTexte.length - 1)];
+        if (fehlerCount >= 3) {
+          if (aktuellesRätsel === rätselListe.length - 1) {
+            document.getElementById("beenden-button").style.display = "inline-block";
+          } else {
+            document.getElementById("weiter-button").style.display = "inline-block";
+          }
+          document.getElementById("prüf-button").disabled = true;
+        }
+      }
+    }
+
+    function feedback(richtig) {
+      document.body.style.backgroundColor = richtig ? "#003300" : "#330000";
+      setTimeout(() => document.body.style.backgroundColor = "#000", 400);
+    }
+
+    function nächstesRätsel() {
+      aktuellesRätsel++;
+      ladeRätsel();
+    }
+
+    // --- 🎉 Finale mit Konfetti & blinkendem "AGB" ---
+    function zeigeKonfettiFinale() {
+      document.body.innerHTML = '<canvas id="confetti"></canvas><div class="agb-blink">AGB</div>';
+      starteKonfetti();
+    }
+
+    function starteKonfetti() {
+      const canvas = document.getElementById("confetti");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const konfetti = Array.from({ length: 300 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        r: Math.random() * 6 + 2,
+        d: Math.random() * 0.5 + 0.5,
+        color: `hsl(${Math.random() * 360}, 100%, 60%)`,
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        konfetti.forEach(p => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2, false);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        });
+        update();
+      }
+
+      function update() {
+        konfetti.forEach(p => {
+          p.y += p.d * 5;
+          if (p.y > canvas.height) {
+            p.y = -10;
+            p.x = Math.random() * canvas.width;
+          }
+        });
+      }
+
+      let anim;
+      function loop() {
+        draw();
+        anim = requestAnimationFrame(loop);
+      }
+      loop();
+
+      setTimeout(() => cancelAnimationFrame(anim), 10000);
+    }
+
+    document.addEventListener("keypress", function(e) {
+      if (e.key === "Enter" && document.getElementById("rätsel-screen").style.display === "block") {
+        prüfeAntwort();
+      }
+    });
+  </script>
+</body>
+</html>
